@@ -12,7 +12,7 @@ export default function CategoriesHeader({ onNuevaCategoria }: CategoriesHeaderP
           Gestión de Categorías
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant font-medium mt-1 max-w-2xl">
-          Registrar y editar las categorías de eventos disponibles en el sistema con sincronización de estado y trazabilidad horaria.
+          Administra las categorías disponibles para clasificar los eventos en la plataforma.
         </p>
       </div>
 

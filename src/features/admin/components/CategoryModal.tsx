@@ -18,7 +18,6 @@ export default function CategoryModal({
 }: CategoryModalProps) {
   const [name, setName] = useState(categoryToEdit?.name ?? "");
   const [description, setDescription] = useState(categoryToEdit?.description ?? "");
-  const [active, setActive] = useState(categoryToEdit?.active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,18 +53,12 @@ export default function CategoryModal({
       await onSave({
         name: trimmedName,
         description: description.trim(),
-        active,
       });
-      onClose();
     } catch (e: unknown) {
       setError(getErrorMessage(e));
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleToggleActive = () => {
-    setActive((prev) => !prev);
   };
 
   return (
@@ -148,46 +141,22 @@ export default function CategoryModal({
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Define el alcance de eventos cubiertos por este segmento..."
-              maxLength={250}
+              placeholder="Define el alcance de eventos cubiertos por esta categoría..."
+              maxLength={255}
               className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/40 bg-surface text-on-surface text-sm placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none"
               disabled={submitting}
             />
             <div className="mt-1 flex items-center justify-between text-[11px] text-on-surface-variant">
-              <span>Máximo 250 caracteres recomendados para catálogos.</span>
-              <span>{description.length}/250</span>
+              <span>Máximo 255 caracteres.</span>
+              <span>{description.length}/255</span>
             </div>
           </div>
 
-          <div className="bg-surface-container/30 border border-outline-variant/20 rounded-xl p-3.5 flex items-center justify-between">
-            <div>
-              <span className="block text-xs font-semibold text-on-surface">
-                Estado de Publicación
-              </span>
-              <span className="text-[11px] text-on-surface-variant">
-                {active
-                  ? "Visible en plataforma (Activa)"
-                  : "Oculto en plataforma (Inactiva)"}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={active}
-              onClick={handleToggleActive}
-              disabled={submitting}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-                active ? "bg-primary" : "bg-outline-variant/40"
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                  active ? "translate-x-5" : "translate-x-0"
-                }`}
-              />
-            </button>
-          </div>
+          {!isEditing && (
+            <p className="text-[11px] text-on-surface-variant bg-surface-container/30 border border-outline-variant/20 rounded-xl px-3.5 py-2.5">
+              Por defecto, la categoría se registrará como activa y podrás cambiar su estado desde la tabla.
+            </p>
+          )}
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant/20">
             <button

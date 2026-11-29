@@ -5,12 +5,21 @@ import StatusBadge from "./StatusBadge";
 
 interface UsersTableProps {
   page: PageResponse<AdminUser>;
+  loading?: boolean;
+  busyId?: number | null;
   onPageChange: (page: number) => void;
   onToggleStatus: (user: AdminUser) => void;
   onEdit: (user: AdminUser) => void;
 }
 
-export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit }: UsersTableProps) {
+export default function UsersTable({
+  page,
+  loading = false,
+  busyId = null,
+  onPageChange,
+  onToggleStatus,
+  onEdit,
+}: UsersTableProps) {
   // page.number es base 0 (Spring Page<T>); la UI muestra base 1
   const currentPage = page.number + 1;
   const totalPages = Math.max(1, page.totalPages);
@@ -36,7 +45,7 @@ export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit 
         <table className="w-full text-left border-collapse min-w-[860px]">
           <thead>
             <tr className="bg-surface-container-low/60 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant/20">
-              <th className="py-3.5 px-5 font-display">ID / USUARIO</th>
+              <th className="py-3.5 px-5 font-display">ORGANIZADOR</th>
               <th className="py-3.5 px-5 font-display">DNI</th>
               <th className="py-3.5 px-5 font-display">TELÉFONO</th>
               <th className="py-3.5 px-5 font-display">ROL ASIGNADO</th>
@@ -46,10 +55,16 @@ export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit 
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/20 text-sm">
-            {currentUsers.length === 0 ? (
+            {loading && currentUsers.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-16 text-center text-sm text-on-surface-variant">
-                  No se encontraron usuarios con esos criterios.
+                  Cargando organizadores...
+                </td>
+              </tr>
+            ) : currentUsers.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-sm text-on-surface-variant">
+                  No se encontraron organizadores con esos criterios.
                 </td>
               </tr>
             ) : (
@@ -98,7 +113,7 @@ export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit 
                         type="button"
                         onClick={() => onEdit(user)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant border border-outline-variant/30 hover:bg-surface-container hover:text-on-surface transition-colors"
-                        title="Editar usuario"
+                        title="Editar organizador"
                       >
                         <PenLine className="w-3.5 h-3.5" />
                         Editar
@@ -108,7 +123,8 @@ export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit 
                         <button
                           type="button"
                           onClick={() => onToggleStatus(user)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-error border border-error-container hover:bg-error-container/20 transition-colors"
+                          disabled={busyId === user.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-error border border-error-container hover:bg-error-container/20 transition-colors disabled:opacity-50"
                           title="Desactivar cuenta"
                         >
                           <PowerOff className="w-3.5 h-3.5" />
@@ -118,7 +134,8 @@ export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit 
                         <button
                           type="button"
                           onClick={() => onToggleStatus(user)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-green-700 border border-green-200 hover:bg-green-50 transition-colors"
+                          disabled={busyId === user.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-green-700 border border-green-200 hover:bg-green-50 transition-colors disabled:opacity-50"
                           title="Activar cuenta"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
@@ -140,7 +157,7 @@ export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit 
           <span className="font-bold text-primary">
             {page.totalElements > 0 ? startIndex + 1 : 0}–{startIndex + page.content.length}
           </span>{" "}
-          de <span className="font-bold">{page.totalElements}</span> usuarios
+          de <span className="font-bold">{page.totalElements}</span> organizadores
         </span>
 
         <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto">
@@ -159,11 +176,10 @@ export default function UsersTable({ page, onPageChange, onToggleStatus, onEdit 
               key={pageNumber}
               type="button"
               onClick={() => onPageChange(pageNumber - 1)}
-              className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors ${
-                currentPage === pageNumber
+              className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors ${currentPage === pageNumber
                   ? "bg-primary text-on-primary"
                   : "border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container"
-              }`}
+                }`}
             >
               {pageNumber}
             </button>

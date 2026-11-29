@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { ShieldCheck, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { AdminUser, CreateUserFormData, UserFormData } from "../types/admin.types";
 import { getErrorMessage } from "../utils/apiAdapter";
 
@@ -111,8 +111,8 @@ export default function UserModal({
       setError("El DNI debe tener exactamente 8 dígitos.");
       return;
     }
-    if (form.cellphone.length !== 9) {
-      setError("El teléfono debe tener exactamente 9 dígitos.");
+    if (form.cellphone && !/^9\d{8}$/.test(form.cellphone)) {
+      setError("El teléfono debe tener 9 dígitos y empezar con 9, o dejarse vacío.");
       return;
     }
 
@@ -132,6 +132,10 @@ export default function UserModal({
 
     if (form.password.length < MIN_PASSWORD_LENGTH) {
       setError(`La contraseña provisional debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      return;
+    }
+    if (!/[A-Z]/.test(form.password) || !/\d/.test(form.password)) {
+      setError("La contraseña provisional debe incluir al menos una mayúscula y un número.");
       return;
     }
     if (form.password !== form.confirmPassword) {
@@ -155,11 +159,11 @@ export default function UserModal({
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="font-display font-bold text-lg text-on-surface">
-              {isEditing ? "Editar Usuario" : "Nuevo Organizador"}
+              {isEditing ? "Editar Organizador" : "Nuevo Organizador"}
             </h2>
             <p className="text-xs text-on-surface-variant mt-0.5">
               {isEditing
-                ? "Modifica los datos del usuario seleccionado."
+                ? "Modifica los datos del organizador seleccionado."
                 : "Ingresa los datos para registrar al nuevo organizador."}
             </p>
           </div>
@@ -249,7 +253,7 @@ export default function UserModal({
             </div>
             <div>
               <label className="block text-xs font-semibold text-on-surface-variant mb-1.5">
-                Teléfono
+                Teléfono (opcional)
               </label>
               <input
                 type="text"
@@ -257,21 +261,11 @@ export default function UserModal({
                 name="cellphone"
                 value={form.cellphone}
                 onChange={handleChange}
-                required
                 maxLength={9}
                 placeholder="984219042"
                 className="w-full px-4 py-2.5 text-sm rounded-xl border border-outline-variant/40 bg-surface-container-low text-on-surface placeholder-on-surface-variant/50 outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/10 transition-all font-mono"
               />
             </div>
-          </div>
-
-          {/* Rol asignado */}
-          <div className="bg-surface-container-low rounded-xl px-4 py-3 border border-outline-variant/30 flex items-center justify-between">
-            <span className="text-xs font-semibold text-on-surface">Rol asignado</span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-primary text-on-primary shadow-xs">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Organizador
-            </span>
           </div>
 
           {/* Contraseña provisional y confirmación (solo en altas) */}
@@ -310,7 +304,7 @@ export default function UserModal({
                 </div>
               </div>
               <p className="text-[11px] text-on-surface-variant">
-                El organizador usará su correo y esta clave provisional para ingresar a su cuenta.
+                Mínimo 8 caracteres, incluyendo al menos una mayúscula y un número.
               </p>
             </div>
           )}
