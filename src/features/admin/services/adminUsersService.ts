@@ -8,20 +8,31 @@ import type {
   UserFormData,
 } from "../types/admin.types";
 
-function trimProfile(data: UserFormData): UserFormData {
+interface UserRequestPayload {
+  firstName: string;
+  lastName: string;
+  dni: string;
+  email: string;
+  cellphone: string | null;
+}
+
+interface CreateUserRequestPayload extends UserRequestPayload {
+  password: string;
+}
+
+function trimProfile(data: UserFormData): UserRequestPayload {
   return {
     firstName: data.firstName.trim(),
     lastName: data.lastName.trim(),
     dni: data.dni.trim(),
     email: data.email.trim(),
-    cellphone: data.cellphone.trim(),
+    cellphone: data.cellphone.trim() || null,
   };
 }
 
 export const adminUsersService = {
   // Obtiene el listado paginado de organizadores
   async getUsers(params: PageParams<UserFilters>): Promise<PageResponse<AdminUser>> {
-    console.log("[AdminUsers] Consultando organizadores");
     const { data } = await api.get<PageResponse<AdminUser>>("/api/admin/users", {
       params: {
         page: params.page,
@@ -35,8 +46,7 @@ export const adminUsersService = {
 
   // Registra un nuevo organizador con contraseña provisional
   async createUser(formData: CreateUserFormData): Promise<AdminUser> {
-    console.log("[AdminUsers] Registrando organizador:", formData.email.trim());
-    const payload: CreateUserFormData = {
+    const payload: CreateUserRequestPayload = {
       ...trimProfile(formData),
       password: formData.password,
     };
@@ -46,7 +56,6 @@ export const adminUsersService = {
 
   // Actualiza los datos personales de un organizador
   async updateUser(id: number, formData: UserFormData): Promise<AdminUser> {
-    console.log("[AdminUsers] Actualizando organizador id:", id);
     const { data } = await api.put<AdminUser>(
       `/api/admin/users/${id}`,
       trimProfile(formData)
@@ -56,7 +65,6 @@ export const adminUsersService = {
 
   // Activa o desactiva la cuenta de un organizador
   async toggleUserStatus(id: number, active: boolean): Promise<AdminUser> {
-    console.log("[AdminUsers] Cambiando estado de organizador id:", id, "activo:", active);
     const { data } = await api.patch<AdminUser>(`/api/admin/users/${id}/status`, {
       active,
     });

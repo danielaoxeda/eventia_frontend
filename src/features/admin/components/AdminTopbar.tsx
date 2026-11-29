@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, Clock, LogOut, Menu, Shield, Store, Ticket, User } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Store, Ticket, User } from "lucide-react";
 import { useAuth } from "@/context/authContext.shared";
-import { getLimaCurrentTime } from "../utils/adminFormatters";
 
 interface AdminTopbarProps {
   onToggleMobileSidebar?: () => void;
@@ -11,7 +10,6 @@ interface AdminTopbarProps {
 export default function AdminTopbar({ onToggleMobileSidebar }: AdminTopbarProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [time, setTime] = useState(getLimaCurrentTime());
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -20,13 +18,6 @@ export default function AdminTopbar({ onToggleMobileSidebar }: AdminTopbarProps)
     setIsMenuOpen(false);
     navigate("/login");
   };
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTime(getLimaCurrentTime());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -47,8 +38,7 @@ export default function AdminTopbar({ onToggleMobileSidebar }: AdminTopbarProps)
 
   return (
     <header className="w-full flex items-center justify-between py-3 px-4 sm:px-8 bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/20 sticky top-0 z-20">
-      {/* Lado izquierdo: Botón móvil y Badge de Rol */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center">
         <button
           type="button"
           onClick={onToggleMobileSidebar}
@@ -57,23 +47,10 @@ export default function AdminTopbar({ onToggleMobileSidebar }: AdminTopbarProps)
         >
           <Menu className="w-5 h-5" />
         </button>
-
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-fixed/40 border border-primary-fixed/50 text-xs font-bold text-primary font-display">
-          <Shield className="w-3.5 h-3.5 text-primary" />
-          <span>Rol: {user?.rol === "ADMIN" ? "Administrador" : (user?.rol ?? "")}</span>
-        </div>
       </div>
 
-      {/* Lado derecho: Reloj en vivo y Perfil del Administrador */}
-      <div className="flex items-center gap-4 sm:gap-6">
-        {/* Reloj dinámico con zona horaria de Lima */}
-        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-on-surface-variant bg-surface-container-low px-3 py-1.5 rounded-xl border border-outline-variant/20">
-          <Clock className="w-3.5 h-3.5 text-primary" />
-          <span className="font-mono">{time}</span>
-        </div>
-
-        {/* Perfil del usuario autenticado con menú desplegable */}
-        <div className="relative" ref={menuRef}>
+      {/* Perfil del usuario autenticado con menú desplegable */}
+      <div className="relative ml-auto" ref={menuRef}>
           <button
             type="button"
             onClick={() => setIsMenuOpen((previous) => !previous)}
@@ -142,7 +119,6 @@ export default function AdminTopbar({ onToggleMobileSidebar }: AdminTopbarProps)
               </button>
             </div>
           )}
-        </div>
       </div>
     </header>
   );
