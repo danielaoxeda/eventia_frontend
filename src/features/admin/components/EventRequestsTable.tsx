@@ -4,6 +4,7 @@ import { formatDate } from "../utils/adminFormatters";
 
 interface EventRequestsTableProps {
   page: PageResponse<AdminEventSummary>;
+  loading?: boolean;
   onPageChange: (page: number) => void;
   onApprove: (event: AdminEventSummary) => void;
   onReject: (event: AdminEventSummary) => void;
@@ -12,6 +13,7 @@ interface EventRequestsTableProps {
 
 export default function EventRequestsTable({
   page,
+  loading = false,
   onPageChange,
   onApprove,
   onReject,
@@ -36,7 +38,13 @@ export default function EventRequestsTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/20 text-sm">
-            {page.content.length === 0 ? (
+            {loading && page.content.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-sm text-on-surface-variant">
+                  Cargando solicitudes...
+                </td>
+              </tr>
+            ) : page.content.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-16 text-center text-sm text-on-surface-variant">
                   No hay solicitudes pendientes de revisión.

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Client, type IMessage } from "@stomp/stompjs";
 import type { EventRequestNotification } from "../types/admin.types";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/+$/, "");
 const WS_URL = API_URL.replace(/^http/, "ws") + "/ws-eventia";
 
 export function useAdminRequestsSocket(onRequest: (notification: EventRequestNotification) => void) {

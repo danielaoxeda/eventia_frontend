@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Bell, RefreshCw, X } from "lucide-react";
+import Swal from "sweetalert2";
 import EventRequestsTable from "../components/EventRequestsTable";
 import { useAdminRequestsSocket } from "../hooks/useAdminRequestsSocket";
 import { adminEventsService } from "../services/adminEventsService";
@@ -21,13 +23,24 @@ const EMPTY_PAGE: PageResponse<AdminEventSummary> = {
   last: true,
 };
 
+function formatNotificationTime(timestamp: string): string {
+  if (!timestamp) return "";
+  const parsed = new Date(timestamp.slice(0, 19));
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+}
+
 export default function AdminRequestsPage() {
   const [pageData, setPageData] = useState<PageResponse<AdminEventSummary>>(EMPTY_PAGE);
   const [pageIndex, setPageIndex] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [lastRequest, setLastRequest] = useState<EventRequestNotification | null>(null);
+
+  const requestKey = `${pageIndex}|${reloadKey}`;
+  const isLoading = loadedKey !== requestKey;
 
   const reload = () => setReloadKey((k) => k + 1);
 
@@ -42,22 +55,48 @@ export default function AdminRequestsPage() {
       .getPendingEvents({ page: pageIndex, size: PAGE_SIZE })
       .then((result) => {
         if (cancelled) return;
+        if (result.content.length === 0 && result.totalElements > 0 && pageIndex > 0) {
+          setPageIndex(Math.max(0, result.totalPages - 1));
+          return;
+        }
         setPageData(result);
         setError(null);
+        setLoadedKey(requestKey);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(getErrorMessage(e));
+        if (!cancelled) {
+          setError(getErrorMessage(e));
+          setLoadedKey(requestKey);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [pageIndex, reloadKey]);
+  }, [pageIndex, reloadKey, requestKey]);
 
   const handleApprove = async (event: AdminEventSummary) => {
+    const confirm = await Swal.fire({
+      icon: "question",
+      title: "¿Aprobar solicitud?",
+      text: `El evento "${event.title}" pasará a estar publicado en el catálogo.`,
+      showCancelButton: true,
+      confirmButtonText: "Aprobar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#3525cd",
+    });
+    if (!confirm.isConfirmed) return;
+
+    setError(null);
     setBusyId(event.id);
     try {
       await adminEventsService.approveEvent(event.id);
       reload();
+      void Swal.fire({
+        icon: "success",
+        title: "Solicitud aprobada",
+        timer: 1500,
+        showConfirmButton: false,
+      });
     } catch (e: unknown) {
       setError(getErrorMessage(e));
     } finally {
@@ -66,19 +105,36 @@ export default function AdminRequestsPage() {
   };
 
   const handleReject = async (event: AdminEventSummary) => {
-    if (!window.confirm(`¿Rechazar la solicitud de "${event.title}"? El evento quedará cancelado.`)) {
-      return;
-    }
+    const confirm = await Swal.fire({
+      icon: "warning",
+      title: "¿Rechazar solicitud?",
+      text: `El evento "${event.title}" quedará cancelado.`,
+      showCancelButton: true,
+      confirmButtonText: "Rechazar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#dc2626",
+    });
+    if (!confirm.isConfirmed) return;
+
+    setError(null);
     setBusyId(event.id);
     try {
       await adminEventsService.rejectEvent(event.id);
       reload();
+      void Swal.fire({
+        icon: "success",
+        title: "Solicitud rechazada",
+        timer: 1500,
+        showConfirmButton: false,
+      });
     } catch (e: unknown) {
       setError(getErrorMessage(e));
     } finally {
       setBusyId(null);
     }
   };
+
+  const timeLabel = lastRequest ? formatNotificationTime(lastRequest.timestamp) : "";
 
   return (
     <div className="w-full pb-12 space-y-6">
@@ -107,21 +163,22 @@ export default function AdminRequestsPage() {
         <button
           type="button"
           onClick={reload}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface text-sm font-bold hover:bg-surface-container-highest transition-colors shrink-0 self-start"
+          disabled={isLoading}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface text-sm font-bold hover:bg-surface-container-highest transition-colors shrink-0 self-start disabled:opacity-60 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px]">refresh</span>
-          Actualizar
+          <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+          {isLoading ? "Actualizando..." : "Actualizar"}
         </button>
       </div>
 
       {lastRequest && (
         <div className="rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2 text-xs">
-            <span className="material-symbols-outlined text-primary text-[18px]">notifications_active</span>
+            <Bell className="w-4 h-4 text-primary shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-on-surface">{lastRequest.message}</p>
               <p className="text-on-surface-variant mt-0.5">
-                {lastRequest.organizerName} · {new Date(lastRequest.timestamp).toLocaleTimeString("es-PE")}
+                {lastRequest.organizerName}{timeLabel ? ` · ${timeLabel}` : ""}
               </p>
             </div>
           </div>
@@ -131,7 +188,7 @@ export default function AdminRequestsPage() {
             className="text-outline hover:text-on-surface"
             title="Cerrar aviso"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -144,6 +201,7 @@ export default function AdminRequestsPage() {
 
       <EventRequestsTable
         page={pageData}
+        loading={isLoading}
         onPageChange={setPageIndex}
         onApprove={handleApprove}
         onReject={handleReject}
