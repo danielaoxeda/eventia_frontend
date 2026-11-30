@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Swal from "sweetalert2";
 import CategoriesHeader from "../components/CategoriesHeader";
 import CategoriesTable, { type StatusFilter } from "../components/CategoriesTable";
 import CategoryModal from "../components/CategoryModal";
@@ -22,11 +23,26 @@ export default function AdminCategoriesPage() {
   const [pageData, setPageData] = useState<PageResponse<AdminCategory>>(EMPTY_PAGE);
   const [pageIndex, setPageIndex] = useState(0);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todas");
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState<AdminCategory | null>(null);
+
+  const requestKey = `${pageIndex}|${debouncedSearch}|${statusFilter}|${reloadKey}`;
+  const isLoading = loadedKey !== requestKey;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [search]);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,26 +50,37 @@ export default function AdminCategoriesPage() {
       .getCategories({
         page: pageIndex,
         size: PAGE_SIZE,
-        search,
+        search: debouncedSearch,
         active: statusFilter === "Todas" ? undefined : statusFilter === "Activa",
       })
       .then((result) => {
         if (cancelled) return;
+        if (result.content.length === 0 && result.totalElements > 0 && pageIndex > 0) {
+          setPageIndex(Math.max(0, result.totalPages - 1));
+          return;
+        }
         setPageData(result);
         setError(null);
+        setLoadedKey(requestKey);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(getErrorMessage(e));
+        if (!cancelled) {
+          setError(getErrorMessage(e));
+          setLoadedKey(requestKey);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [pageIndex, search, statusFilter, reloadKey]);
+  }, [pageIndex, debouncedSearch, statusFilter, reloadKey, requestKey]);
 
   const reload = () => setReloadKey((k) => k + 1);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
+    if (!value) {
+      setDebouncedSearch("");
+    }
     setPageIndex(0);
   };
 
@@ -84,11 +111,27 @@ export default function AdminCategoriesPage() {
   };
 
   const handleToggleStatus = async (category: AdminCategory) => {
+    if (category.active) {
+      const confirm = await Swal.fire({
+        icon: "warning",
+        title: "¿Desactivar categoría?",
+        text: `Los eventos de "${category.name}" dejarán de mostrarse en el catálogo público mientras esté inactiva.`,
+        showCancelButton: true,
+        confirmButtonText: "Desactivar",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor: "#dc2626",
+      });
+      if (!confirm.isConfirmed) return;
+    }
+    setError(null);
+    setBusyId(category.id);
     try {
       await adminCategoriesService.toggleCategoryStatus(category.id, !category.active);
       reload();
     } catch (e: unknown) {
       setError(getErrorMessage(e));
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -104,6 +147,8 @@ export default function AdminCategoriesPage() {
 
       <CategoriesTable
         page={pageData}
+        loading={isLoading}
+        busyId={busyId}
         search={search}
         statusFilter={statusFilter}
         onSearchChange={handleSearchChange}

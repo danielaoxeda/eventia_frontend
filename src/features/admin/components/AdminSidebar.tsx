@@ -82,7 +82,7 @@ export default function AdminSidebar({
           </button>
         </div>
 
-        {/* Sección de Navegación con 3 Opciones de Administrador */}
+        {/* Navegación principal */}
         <div className="space-y-1">
           <div className="px-3 text-[11px] font-bold uppercase tracking-wider text-outline mb-2 font-display">
             ADMINISTRACIÓN

@@ -20,6 +20,7 @@ type KpiKey = keyof DashboardKpiResponse;
 interface KpiCardProps {
   kind: KpiKey;
   metric: KpiMetric;
+  subtitle?: string;
 }
 
 const KPI_CONFIG: Record<
@@ -57,7 +58,7 @@ const KPI_CONFIG: Record<
   },
 };
 
-export default function KpiCard({ kind, metric }: KpiCardProps) {
+export default function KpiCard({ kind, metric, subtitle }: KpiCardProps) {
   const config = KPI_CONFIG[kind];
   const isPositive = metric.percentageChange > 0;
   const isNegative = metric.percentageChange < 0;
@@ -79,6 +80,11 @@ export default function KpiCard({ kind, metric }: KpiCardProps) {
         <h3 className="font-display font-extrabold text-2xl lg:text-3xl text-on-surface tracking-tight">
           {config.formatValue(metric.value)}
         </h3>
+        {subtitle && (
+          <p className="text-xs text-on-surface-variant font-medium mt-1">
+            {subtitle}
+          </p>
+        )}
       </div>
 
       <div className="mt-3 min-h-6 flex flex-wrap items-center justify-between gap-2">

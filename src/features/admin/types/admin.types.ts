@@ -26,7 +26,6 @@ export interface AdminCategory {
 export interface CategoryFormData {
   name: string;
   description: string;
-  active: boolean;
 }
 
 export interface CategoryFilters {

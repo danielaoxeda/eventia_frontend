@@ -6,6 +6,7 @@ import RevenueTimelineChart from "../components/RevenueTimelineChart";
 import TicketFlowChart from "../components/TicketFlowChart";
 import { adminMonitoringService } from "../services/adminMonitoringService";
 import type { MonitoringDashboardResponse } from "../types/admin.types";
+import { calculatePercentage, formatCurrency } from "../utils/adminFormatters";
 import { getErrorMessage } from "../utils/apiAdapter";
 
 export default function AdminMonitoringPage() {
@@ -27,14 +28,23 @@ export default function AdminMonitoringPage() {
       .getDashboardData()
       .then(setData)
       .catch((e: unknown) => setError(getErrorMessage(e)))
-      .finally(() => setTimeout(() => setIsRefreshing(false), 600));
+      .finally(() => {
+        setIsRefreshing(false);
+      });
   };
 
   if (!data) {
     if (error) {
       return (
-        <div className="py-24 flex flex-col items-center justify-center">
+        <div className="py-24 flex flex-col items-center justify-center gap-3 text-center">
           <p className="text-sm font-semibold text-error">{error}</p>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-90 transition-opacity"
+          >
+            Reintentar
+          </button>
         </div>
       );
     }
@@ -42,11 +52,19 @@ export default function AdminMonitoringPage() {
       <div className="py-24 flex flex-col items-center justify-center">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-sm font-semibold text-on-surface-variant">
-          Cargando métricas en tiempo real...
+          Cargando indicadores del panel...
         </p>
       </div>
     );
   }
+
+  const totalRevenue = data.kpis.totalRevenue.value;
+  const totalOrders = data.kpis.processedOrders.value;
+  const averageOrderTicket = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+  const totalSoldInActive = data.activeEvents.reduce((sum, evt) => sum + evt.ticketsSold, 0);
+  const totalCapacityInActive = data.activeEvents.reduce((sum, evt) => sum + evt.capacity, 0);
+  const globalOccupancy = calculatePercentage(totalSoldInActive, totalCapacityInActive);
 
   return (
     <div className="w-full pb-12 space-y-6">
@@ -61,9 +79,21 @@ export default function AdminMonitoringPage() {
       {/* Tarjetas de KPIs principales */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5">
         <KpiCard kind="totalRevenue" metric={data.kpis.totalRevenue} />
-        <KpiCard kind="processedOrders" metric={data.kpis.processedOrders} />
-        <KpiCard kind="issuedTickets" metric={data.kpis.issuedTickets} />
-        <KpiCard kind="activeOrganizers" metric={data.kpis.activeOrganizers} />
+        <KpiCard
+          kind="processedOrders"
+          metric={data.kpis.processedOrders}
+          subtitle={`Ticket promedio: ${formatCurrency(averageOrderTicket)}`}
+        />
+        <KpiCard
+          kind="issuedTickets"
+          metric={data.kpis.issuedTickets}
+          subtitle={`Ocupación de cartelera: ${globalOccupancy}%`}
+        />
+        <KpiCard
+          kind="activeOrganizers"
+          metric={data.kpis.activeOrganizers}
+          subtitle={`${data.activeEvents.length} evento(s) en cartelera`}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

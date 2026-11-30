@@ -27,7 +27,7 @@ export default function RevenueTimelineChart({ data }: RevenueTimelineChartProps
             Ingresos Históricos
           </h3>
           <p className="text-xs text-on-surface-variant font-medium mt-0.5">
-            Evolución de recaudación según órdenes procesadas
+            Tendencia mensual de recaudación y ticket promedio (últimos 6 meses)
           </p>
         </div>
         <div className="px-3 py-1 bg-surface-container-high/60 rounded-lg text-xs font-semibold text-on-surface-variant shrink-0">
@@ -61,6 +61,7 @@ export default function RevenueTimelineChart({ data }: RevenueTimelineChartProps
               <YAxis
                 axisLine={false}
                 tickLine={false}
+                allowDecimals={false}
                 tick={{ fontSize: 11, fill: "#777587" }}
                 tickFormatter={(val: number) =>
                   val === 0 ? "S/ 0" : formatCompactCurrency(val)
@@ -70,6 +71,7 @@ export default function RevenueTimelineChart({ data }: RevenueTimelineChartProps
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     const item = payload[0].payload as RevenueTimelineResponse;
+                    const avgTicket = item.ordersCount > 0 ? item.revenue / item.ordersCount : 0;
                     return (
                       <div className="bg-inverse-surface text-inverse-on-surface px-3 py-2 rounded-xl text-xs shadow-lg border border-outline/20">
                         <p className="font-semibold text-slate-300">{item.period}</p>
@@ -77,7 +79,7 @@ export default function RevenueTimelineChart({ data }: RevenueTimelineChartProps
                           {formatCurrency(item.revenue)}
                         </p>
                         <p className="text-[11px] text-slate-300 mt-0.5">
-                          {formatThousands(item.ordersCount)} órdenes procesadas
+                          {formatThousands(item.ordersCount)} órdenes · Ticket prom.: {formatCurrency(avgTicket)}
                         </p>
                       </div>
                     );

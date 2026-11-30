@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Swal from "sweetalert2";
 import UserModal from "../components/UserModal";
 import UsersFilters, { type StatusFilter } from "../components/UsersFilters";
 import UsersHeader from "../components/UsersHeader";
@@ -29,10 +30,25 @@ export default function AdminUsersPage() {
   const [pageIndex, setPageIndex] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todos");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<AdminUser | null>(null);
+
+  const requestKey = `${pageIndex}|${debouncedSearch}|${statusFilter}|${reloadKey}`;
+  const isLoading = loadedKey !== requestKey;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [search]);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,26 +56,37 @@ export default function AdminUsersPage() {
       .getUsers({
         page: pageIndex,
         size: PAGE_SIZE,
-        search,
+        search: debouncedSearch,
         active: statusFilter === "Todos" ? undefined : statusFilter === "Activo",
       })
       .then((result) => {
         if (cancelled) return;
+        if (result.content.length === 0 && result.totalElements > 0 && pageIndex > 0) {
+          setPageIndex(Math.max(0, result.totalPages - 1));
+          return;
+        }
         setPageData(result);
         setError(null);
+        setLoadedKey(requestKey);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(getErrorMessage(e));
+        if (!cancelled) {
+          setError(getErrorMessage(e));
+          setLoadedKey(requestKey);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [pageIndex, search, statusFilter, reloadKey]);
+  }, [pageIndex, debouncedSearch, statusFilter, reloadKey, requestKey]);
 
   const reload = () => setReloadKey((k) => k + 1);
 
   const handleSearch = (value: string) => {
     setSearch(value);
+    if (!value) {
+      setDebouncedSearch("");
+    }
     setPageIndex(0);
   };
 
@@ -69,11 +96,27 @@ export default function AdminUsersPage() {
   };
 
   const handleToggleStatus = async (user: AdminUser) => {
+    if (user.active) {
+      const confirm = await Swal.fire({
+        icon: "warning",
+        title: "¿Desactivar organizador?",
+        text: `Se suspenderá el acceso de ${user.firstName} ${user.lastName} al panel y sus eventos no se mostrarán en el catálogo público mientras esté inactivo.`,
+        showCancelButton: true,
+        confirmButtonText: "Desactivar",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor: "#dc2626",
+      });
+      if (!confirm.isConfirmed) return;
+    }
+    setError(null);
+    setBusyId(user.id);
     try {
       await adminUsersService.toggleUserStatus(user.id, !user.active);
       reload();
     } catch (e: unknown) {
       setError(getErrorMessage(e));
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -117,6 +160,8 @@ export default function AdminUsersPage() {
 
       <UsersTable
         page={pageData}
+        loading={isLoading}
+        busyId={busyId}
         onPageChange={setPageIndex}
         onToggleStatus={handleToggleStatus}
         onEdit={handleEdit}

@@ -18,11 +18,10 @@ export default function MonitoringHeader({
           </h1>
         </div>
         <p className="text-xs sm:text-sm text-on-surface-variant font-medium mt-1">
-          Métricas y series temporales de la plataforma en tiempo real.
+          Indicadores clave de ingresos, conversión de compras y ocupación de eventos.
         </p>
       </div>
 
-      {/* Indicador y botón de sincronización */}
       <button
         type="button"
         onClick={onRefresh}
@@ -31,7 +30,7 @@ export default function MonitoringHeader({
         title="Actualizar datos"
       >
         <RefreshCw className={`w-3.5 h-3.5 text-primary ${isRefreshing ? "animate-spin" : ""}`} />
-        <span>Datos sincronizados en tiempo real</span>
+        <span>{isRefreshing ? "Actualizando..." : "Actualizar"}</span>
       </button>
     </div>
   );
