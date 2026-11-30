@@ -28,13 +28,11 @@ export default function TicketFlowChart({
   data,
   revenueTimeline = [],
 }: TicketFlowChartProps) {
-  const chartData: TicketOrderChartItem[] = data.map((item, index) => ({
+  const chartData: TicketOrderChartItem[] = data.map((item) => ({
     period: item.period,
     issuedTickets: item.issuedTickets,
     ordersCount:
-      revenueTimeline.find((r) => r.period === item.period)?.ordersCount ??
-      revenueTimeline[index]?.ordersCount ??
-      0,
+      revenueTimeline.find((r) => r.period === item.period)?.ordersCount ?? 0,
   }));
 
   const totalIssued = chartData.reduce((sum, item) => sum + item.issuedTickets, 0);

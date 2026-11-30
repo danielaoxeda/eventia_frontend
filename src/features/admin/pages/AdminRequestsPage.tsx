@@ -25,7 +25,7 @@ const EMPTY_PAGE: PageResponse<AdminEventSummary> = {
 
 function formatNotificationTime(timestamp: string): string {
   if (!timestamp) return "";
-  const parsed = new Date(timestamp.slice(0, 19));
+  const parsed = new Date(timestamp);
   if (Number.isNaN(parsed.getTime())) return "";
   return parsed.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
 }

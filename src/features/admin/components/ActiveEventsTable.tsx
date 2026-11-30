@@ -133,7 +133,9 @@ export default function ActiveEventsTable({ events }: ActiveEventsTableProps) {
           </span>
           <button
             type="button"
-            onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+            onClick={() => {
+              setCurrentPage(Math.max(1, safePage - 1));
+            }}
             disabled={safePage === 1}
             className="p-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Página anterior"
@@ -142,7 +144,9 @@ export default function ActiveEventsTable({ events }: ActiveEventsTableProps) {
           </button>
           <button
             type="button"
-            onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+            onClick={() => {
+              setCurrentPage(Math.min(totalPages, safePage + 1));
+            }}
             disabled={safePage === totalPages}
             className="p-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Página siguiente"

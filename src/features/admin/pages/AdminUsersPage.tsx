@@ -45,7 +45,9 @@ export default function AdminUsersPage() {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search);
     }, 300);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [search]);
 
   useEffect(() => {

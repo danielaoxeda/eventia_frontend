@@ -28,7 +28,9 @@ export default function AdminMonitoringPage() {
       .getDashboardData()
       .then(setData)
       .catch((e: unknown) => setError(getErrorMessage(e)))
-      .finally(() => setIsRefreshing(false));
+      .finally(() => {
+        setIsRefreshing(false);
+      });
   };
 
   if (!data) {
